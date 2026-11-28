@@ -219,10 +219,28 @@ function initShakaPlayer() {
     alert('No se pudo cargar el reproductor de video.');
     return;
   }
-  // Usar URL absoluta para el manifest HLS en el directorio superior
-  var manifestUri = location.origin + '/stream/hls/live.m3u8';
+
   var video = document.getElementById('shaka-player');
   var container = document.getElementById('shaka-player-container');
+
+  // ──────────────────────────────────────────────────────────────
+  // SELECCIONAR STREAM CON DETECCIÓN DE COMPATIBILIDAD HEVC
+  // ──────────────────────────────────────────────────────────────
+
+  if (!window.StreamConfig) {
+    console.error('StreamConfig no cargado');
+    alert('Error de configuración del reproductor.');
+    return;
+  }
+
+  var streamSelection = window.StreamConfig.selectStream();
+  var manifestUri = streamSelection.selected.url;
+  var fallbackUri = window.StreamConfig.getFallbackUrl();
+
+  console.log('[Player Init] Stream seleccionado:', streamSelection.codec);
+  console.log('[Player Init] URL primaria:', manifestUri);
+  console.log('[Player Init] URL fallback:', fallbackUri);
+  console.log('[Player Init] Razón:', streamSelection.reason);
 
   // Quitar controles nativos si los hubiera
   video.removeAttribute('controls');
@@ -278,14 +296,34 @@ function initShakaPlayer() {
     }
   }, 2000);
 
-  // Cargar el stream
-  player.load(manifestUri).then(function() {
-    video.style.background = 'black';
-  }).catch(function(error) {
-    video.style.background = '#300';
-    showCastStatus('No se pudo cargar el stream localmente. Verificá el servidor y CORS.');
-    console.error('Error cargando el stream:', error);
-  });
+  // ──────────────────────────────────────────────────────────────
+  // CARGAR STREAM CON RECUPERACIÓN DE ERRORES
+  // ──────────────────────────────────────────────────────────────
+
+  function loadStream(url, isFallback) {
+    return player.load(url).then(function() {
+      video.style.background = 'black';
+      var streamType = isFallback ? 'fallback (H.264)' : 'primario (' + streamSelection.codec + ')';
+      console.log('[Player] Stream ' + streamType + ' cargado exitosamente');
+    }).catch(function(error) {
+      console.error('[Player] Error cargando stream', error);
+
+      // Si es el stream primario y falló, intentar fallback
+      if (!isFallback && streamSelection.codec === 'HEVC' && fallbackUri !== url) {
+        console.log('[Player] Intentando fallback a H.264...');
+        video.style.background = '#333';
+        showCastStatus('Intentando conexión alternativa...', '#999');
+
+        return loadStream(fallbackUri, true);
+      }
+
+      // Si es fallback o no hay más alternativas
+      video.style.background = '#300';
+      showCastStatus('No se pudo cargar el stream. Verificá conexión y servidor.', '#ffb3b3');
+    });
+  }
+
+  loadStream(manifestUri, false);
 }
 
 document.addEventListener('DOMContentLoaded', initShakaPlayer);
