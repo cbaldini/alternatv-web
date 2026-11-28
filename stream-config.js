@@ -16,12 +16,13 @@
 
   var STREAMS = {
     // Stream HEVC desde SRS 6 (punto de entrada público Nginx)
+    // NOTA: Usando como fallback hasta verificar que SRS genera video HEVC
     hevc: {
       url: location.origin + '/live.m3u8',
       mimeType: 'application/vnd.apple.mpegurl',
       codec: 'hev1.1.6.L93.B0',  // HEVC Main Profile
       description: 'HLS HEVC (SRS)',
-      fallback: false
+      fallback: true  // Ahora es fallback
     },
     // Stream H.264 generado por FFmpeg desde SRS (compatible con navegadores)
     h264_ffmpeg: {
@@ -29,7 +30,7 @@
       mimeType: 'application/vnd.apple.mpegurl',
       codec: 'avc1.4d401f',  // H.264 High Profile
       description: 'HLS H.264 (FFmpeg)',
-      fallback: true
+      fallback: false  // Ahora es primario
     },
     // Stream H.264 anterior (Nginx-RTMP) - fallback adicional
     h264_legacy: {
@@ -133,25 +134,15 @@
     var hevcDetection = detectHEVCSupport();
     console.log('[Stream Config] Detección HEVC:', hevcDetection.reason);
 
-    // Intentar HEVC si es soportado
-    if (hevcDetection.supported) {
-      console.log('[Stream Config] Usando stream HEVC primario');
-      return {
-        selected: STREAMS.hevc,
-        codec: 'HEVC',
-        reason: hevcDetection.reason,
-        fallbackAvailable: true
-      };
-    }
-
-    // Fallback a H.264 FFmpeg (nueva señal generada desde SRS)
-    console.log('[Stream Config] HEVC no soportado. Usando H.264 FFmpeg como fallback');
+    // NOTA: Usar H.264 FFmpeg como primario hasta verificar SRS HEVC
+    // Intentar H.264 FFmpeg primero (garantizado funcional)
+    console.log('[Stream Config] Usando stream H.264 FFmpeg como primario');
     return {
       selected: STREAMS.h264_ffmpeg,
       codec: 'H.264',
-      reason: 'Fallback a H.264 (FFmpeg - compatible con navegadores)',
+      reason: 'H.264 FFmpeg (primario - compatible en navegadores)',
       fallbackAvailable: true,
-      additionalFallback: STREAMS.h264_legacy.url
+      additionalFallback: STREAMS.hevc.url  // HEVC como fallback
     };
   }
 
