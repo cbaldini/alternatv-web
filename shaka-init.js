@@ -300,40 +300,46 @@ function initShakaPlayer() {
   // CARGAR STREAM CON RECUPERACIÓN DE ERRORES
   // ──────────────────────────────────────────────────────────────
 
+  var fallbackAttempts = {
+    primary: streamSelection.selected.url,     // H.264 FFmpeg
+    fallback1: streamSelection.additionalFallback, // HEVC
+    fallback2: window.StreamConfig.STREAMS.h264_legacy.url  // H.264 Legacy
+  };
+
   function loadStream(url, isFallback, fallbackLevel) {
     fallbackLevel = fallbackLevel || 0;
 
     return player.load(url).then(function() {
       video.style.background = 'black';
       var streamType;
-      if (!isFallback) streamType = 'primario (' + streamSelection.codec + ')';
+      if (fallbackLevel === 0) streamType = 'primario (H.264 FFmpeg)';
       else if (fallbackLevel === 1) streamType = 'fallback 1 (HEVC)';
       else if (fallbackLevel === 2) streamType = 'fallback 2 (H.264 Legacy)';
       else streamType = 'fallback (' + streamSelection.codec + ')';
 
-      console.log('[Player] Stream ' + streamType + ' cargado exitosamente');
+      console.log('[Player] Stream ' + streamType + ' cargado exitosamente: ' + url);
     }).catch(function(error) {
       console.error('[Player] Error cargando stream (nivel ' + fallbackLevel + '):', error.message);
 
-      // Si es el stream primario H.264 FFmpeg y falló, intentar HEVC
-      if (fallbackLevel === 0) {
-        console.log('[Player] Intentando fallback 1 (HEVC)...');
+      // Si es H.264 FFmpeg y falló, intentar HEVC
+      if (fallbackLevel === 0 && fallbackAttempts.fallback1) {
+        console.log('[Player] H.264 FFmpeg falló. Intentando fallback 1 (HEVC)...');
         video.style.background = '#333';
         showCastStatus('Intentando conexión alternativa HEVC...', '#999');
-        return loadStream(fallbackUri, true, 1);
+        return loadStream(fallbackAttempts.fallback1, true, 1);
       }
 
       // Si es HEVC y falló, intentar H.264 Legacy
-      if (fallbackLevel === 1 && streamSelection.additionalFallback) {
-        console.log('[Player] Intentando fallback 2 (H.264 Legacy)...');
+      if (fallbackLevel === 1 && fallbackAttempts.fallback2) {
+        console.log('[Player] HEVC falló. Intentando fallback 2 (H.264 Legacy)...');
         video.style.background = '#333';
-        showCastStatus('Intentando segunda alternativa...', '#999');
-        return loadStream(streamSelection.additionalFallback, true, 2);
+        showCastStatus('Intentando segunda alternativa H.264 Legacy...', '#999');
+        return loadStream(fallbackAttempts.fallback2, true, 2);
       }
 
-      // Si es legacy o no hay más alternativas
+      // Si todo falló
       video.style.background = '#300';
-      showCastStatus('No se pudo cargar el stream. Verificá conexión y servidor.', '#ffb3b3');
+      showCastStatus('No se pudo cargar ningún stream. Verificá conexión y servidor.', '#ffb3b3');
     });
   }
 

@@ -131,27 +131,22 @@
    * @returns {Object} Stream seleccionado con URL y metadata
    */
   function selectStream() {
-    var hevcDetection = detectHEVCSupport();
-    console.log('[Stream Config] Detección HEVC:', hevcDetection.reason);
-
-    // NOTA: Usar H.264 FFmpeg como primario hasta verificar SRS HEVC
-    // Intentar H.264 FFmpeg primero (garantizado funcional)
     console.log('[Stream Config] Usando stream H.264 FFmpeg como primario');
     return {
       selected: STREAMS.h264_ffmpeg,
       codec: 'H.264',
       reason: 'H.264 FFmpeg (primario - compatible en navegadores)',
       fallbackAvailable: true,
-      additionalFallback: STREAMS.hevc.url  // HEVC como fallback
+      additionalFallback: STREAMS.h264_legacy.url  // Fallback adicional es H.264 Legacy
     };
   }
 
   /**
    * Obtiene la URL del stream alternativo (fallback)
-   * @returns {string} URL del stream alternativo (H.264 FFmpeg)
+   * @returns {string} URL del stream alternativo (HEVC)
    */
   function getFallbackStreamUrl() {
-    return STREAMS.h264_ffmpeg.url;
+    return STREAMS.hevc.url;  // Fallback primero es HEVC
   }
 
   /**
