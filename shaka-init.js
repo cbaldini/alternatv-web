@@ -353,7 +353,7 @@ function initShakaPlayer() {
     });
   }
 
-  loadStream(manifestUri, false);
+  loadStream(manifestUri);
 }
 
 document.addEventListener('DOMContentLoaded', initShakaPlayer);

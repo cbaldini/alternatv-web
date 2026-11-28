@@ -16,13 +16,12 @@
 
   var STREAMS = {
     // Stream HEVC desde SRS 6 (punto de entrada público Nginx)
-    // NOTA: Usando como fallback hasta verificar que SRS genera video HEVC
     hevc: {
       url: (location.protocol === 'file:' ? 'https://tv.alterna.ar' : location.origin) + '/live.m3u8',
       mimeType: 'application/vnd.apple.mpegurl',
       codec: 'hev1.1.6.L93.B0',  // HEVC Main Profile
       description: 'HLS HEVC (SRS)',
-      fallback: true  // Ahora es fallback
+      fallback: true
     },
     // Stream H.264 generado por FFmpeg desde SRS (compatible con navegadores)
     h264_ffmpeg: {
@@ -30,23 +29,14 @@
       mimeType: 'application/vnd.apple.mpegurl',
       codec: 'avc1.4d401f',  // H.264 High Profile
       description: 'HLS H.264 (FFmpeg)',
-      fallback: false  // Ahora es primario
-    },
-    // Stream H.264 anterior (Nginx-RTMP) - fallback adicional
-    h264_legacy: {
-      url: (location.protocol === 'file:' ? 'https://tv.alterna.ar' : location.origin) + '/stream/hls/live.m3u8',
-      mimeType: 'application/vnd.apple.mpegurl',
-      codec: 'avc1.4d401f',  // H.264 High Profile
-      description: 'HLS H.264 (Nginx-RTMP)',
-      fallback: true
+      fallback: false
     }
   };
 
   // Log URLs al inicializar
   console.log('[Stream Config] URLs configuradas:');
-  console.log('  HEVC:', STREAMS.hevc.url);
-  console.log('  H.264 FFmpeg:', STREAMS.h264_ffmpeg.url);
-  console.log('  H.264 Legacy:', STREAMS.h264_legacy.url);
+  console.log('  H.264 FFmpeg (primario):', STREAMS.h264_ffmpeg.url);
+  console.log('  HEVC (fallback):', STREAMS.hevc.url);
 
   // ────────────────────────────────────────────────────────────────
   // DETECCIÓN DE COMPATIBILIDAD
@@ -142,8 +132,7 @@
       selected: STREAMS.h264_ffmpeg,
       codec: 'H.264',
       reason: 'H.264 FFmpeg (primario - compatible en navegadores)',
-      fallbackAvailable: true,
-      additionalFallback: STREAMS.h264_legacy.url  // Fallback adicional es H.264 Legacy
+      fallbackAvailable: true
     };
   }
 
