@@ -321,7 +321,6 @@ function initShakaPlayer() {
       var streamType;
       if (fallbackLevel === 0) streamType = 'primario (H.264 FFmpeg)';
       else if (fallbackLevel === 1) streamType = 'fallback 1 (HEVC)';
-      else if (fallbackLevel === 2) streamType = 'fallback 2 (H.264 Legacy)';
       else streamType = 'fallback (' + streamSelection.codec + ')';
 
       console.log('[Player] ✅ Stream ' + streamType + ' cargado exitosamente: ' + url);
@@ -335,16 +334,9 @@ function initShakaPlayer() {
         console.log('[Player] H.264 FFmpeg falló. Intentando fallback 1 (HEVC)...');
         video.style.background = '#333';
         showCastStatus('Intentando conexión alternativa HEVC...', '#999');
-        return loadStream(fallbackAttempts.fallback1, true, 1);
+        return loadStream(fallbackAttempts.fallback1, 1);
       }
 
-      // Si es HEVC y falló, intentar H.264 Legacy
-      if (fallbackLevel === 1 && fallbackAttempts.fallback2) {
-        console.log('[Player] HEVC falló. Intentando fallback 2 (H.264 Legacy)...');
-        video.style.background = '#333';
-        showCastStatus('Intentando segunda alternativa H.264 Legacy...', '#999');
-        return loadStream(fallbackAttempts.fallback2, true, 2);
-      }
 
       // Si todo falló
       console.error('[Player] ❌ Todos los streams fallaron');
