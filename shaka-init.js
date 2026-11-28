@@ -306,8 +306,15 @@ function initShakaPlayer() {
     fallback2: window.StreamConfig.STREAMS.h264_legacy.url  // H.264 Legacy
   };
 
+  console.log('[Player] Configuración de fallbacks:');
+  console.log('  Primary:', fallbackAttempts.primary);
+  console.log('  Fallback 1:', fallbackAttempts.fallback1);
+  console.log('  Fallback 2:', fallbackAttempts.fallback2);
+
   function loadStream(url, isFallback, fallbackLevel) {
     fallbackLevel = fallbackLevel || 0;
+
+    console.log('[Player] Intentando cargar stream (nivel ' + fallbackLevel + '):', url);
 
     return player.load(url).then(function() {
       video.style.background = 'black';
@@ -317,9 +324,11 @@ function initShakaPlayer() {
       else if (fallbackLevel === 2) streamType = 'fallback 2 (H.264 Legacy)';
       else streamType = 'fallback (' + streamSelection.codec + ')';
 
-      console.log('[Player] Stream ' + streamType + ' cargado exitosamente: ' + url);
+      console.log('[Player] ✅ Stream ' + streamType + ' cargado exitosamente: ' + url);
     }).catch(function(error) {
-      console.error('[Player] Error cargando stream (nivel ' + fallbackLevel + '):', error.message);
+      console.error('[Player] ❌ Error cargando stream (nivel ' + fallbackLevel + ')');
+      console.error('  URL:', url);
+      console.error('  Error:', error.message);
 
       // Si es H.264 FFmpeg y falló, intentar HEVC
       if (fallbackLevel === 0 && fallbackAttempts.fallback1) {
@@ -338,6 +347,7 @@ function initShakaPlayer() {
       }
 
       // Si todo falló
+      console.error('[Player] ❌ Todos los streams fallaron');
       video.style.background = '#300';
       showCastStatus('No se pudo cargar ningún stream. Verificá conexión y servidor.', '#ffb3b3');
     });
