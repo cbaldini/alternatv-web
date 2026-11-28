@@ -96,7 +96,7 @@
     }
 
     // ── Player ─────────────────────────────────────────────────────────────
-    var STREAM_URL = 'https://tv.alterna.ar/stream/hls/live.m3u8';
+    var STREAM_URL = 'https://tv.alterna.ar/web/live.m3u8';
     var vjsPlayer = null;
 
     if (window.videojs && document.getElementById('alternatv')) {
