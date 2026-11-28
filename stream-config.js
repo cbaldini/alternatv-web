@@ -21,15 +21,23 @@
       mimeType: 'application/vnd.apple.mpegurl',
       codec: 'hev1.1.6.L93.B0',  // HEVC Main Profile
       description: 'HLS HEVC (SRS)',
+      fallback: false
+    },
+    // Stream H.264 generado por FFmpeg desde SRS (compatible con navegadores)
+    h264_ffmpeg: {
+      url: location.origin + '/web/live.m3u8',
+      mimeType: 'application/vnd.apple.mpegurl',
+      codec: 'avc1.4d401f',  // H.264 High Profile
+      description: 'HLS H.264 (FFmpeg)',
       fallback: true
     },
-    // Stream H.264 anterior (Nginx-RTMP) - fallback
-    h264: {
+    // Stream H.264 anterior (Nginx-RTMP) - fallback adicional
+    h264_legacy: {
       url: location.origin + '/stream/hls/live.m3u8',
       mimeType: 'application/vnd.apple.mpegurl',
       codec: 'avc1.4d401f',  // H.264 High Profile
       description: 'HLS H.264 (Nginx-RTMP)',
-      fallback: false
+      fallback: true
     }
   };
 
@@ -136,22 +144,23 @@
       };
     }
 
-    // Fallback a H.264
-    console.log('[Stream Config] HEVC no soportado. Usando fallback H.264');
+    // Fallback a H.264 FFmpeg (nueva señal generada desde SRS)
+    console.log('[Stream Config] HEVC no soportado. Usando H.264 FFmpeg como fallback');
     return {
-      selected: STREAMS.h264,
+      selected: STREAMS.h264_ffmpeg,
       codec: 'H.264',
-      reason: 'Fallback a H.264 (compatibilidad máxima)',
-      fallbackAvailable: true
+      reason: 'Fallback a H.264 (FFmpeg - compatible con navegadores)',
+      fallbackAvailable: true,
+      additionalFallback: STREAMS.h264_legacy.url
     };
   }
 
   /**
    * Obtiene la URL del stream alternativo (fallback)
-   * @returns {string} URL del stream alternativo
+   * @returns {string} URL del stream alternativo (H.264 FFmpeg)
    */
   function getFallbackStreamUrl() {
-    return STREAMS.h264.url;
+    return STREAMS.h264_ffmpeg.url;
   }
 
   /**

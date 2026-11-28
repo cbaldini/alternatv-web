@@ -300,24 +300,38 @@ function initShakaPlayer() {
   // CARGAR STREAM CON RECUPERACIÓN DE ERRORES
   // ──────────────────────────────────────────────────────────────
 
-  function loadStream(url, isFallback) {
+  function loadStream(url, isFallback, fallbackLevel) {
+    fallbackLevel = fallbackLevel || 0;
+
     return player.load(url).then(function() {
       video.style.background = 'black';
-      var streamType = isFallback ? 'fallback (H.264)' : 'primario (' + streamSelection.codec + ')';
+      var streamType;
+      if (!isFallback) streamType = 'primario (' + streamSelection.codec + ')';
+      else if (fallbackLevel === 1) streamType = 'fallback 1 (H.264 FFmpeg)';
+      else if (fallbackLevel === 2) streamType = 'fallback 2 (H.264 Legacy)';
+      else streamType = 'fallback (' + streamSelection.codec + ')';
+
       console.log('[Player] Stream ' + streamType + ' cargado exitosamente');
     }).catch(function(error) {
-      console.error('[Player] Error cargando stream', error);
+      console.error('[Player] Error cargando stream (nivel ' + fallbackLevel + '):', error.message);
 
-      // Si es el stream primario y falló, intentar fallback
-      if (!isFallback && streamSelection.codec === 'HEVC' && fallbackUri !== url) {
-        console.log('[Player] Intentando fallback a H.264...');
+      // Si es el stream primario HEVC y falló, intentar H.264 FFmpeg
+      if (fallbackLevel === 0) {
+        console.log('[Player] Intentando fallback 1 (H.264 FFmpeg)...');
         video.style.background = '#333';
-        showCastStatus('Intentando conexión alternativa...', '#999');
-
-        return loadStream(fallbackUri, true);
+        showCastStatus('Intentando conexión alternativa H.264...', '#999');
+        return loadStream(fallbackUri, true, 1);
       }
 
-      // Si es fallback o no hay más alternativas
+      // Si es H.264 FFmpeg y falló, intentar H.264 Legacy
+      if (fallbackLevel === 1 && streamSelection.additionalFallback) {
+        console.log('[Player] Intentando fallback 2 (H.264 Legacy)...');
+        video.style.background = '#333';
+        showCastStatus('Intentando segunda alternativa...', '#999');
+        return loadStream(streamSelection.additionalFallback, true, 2);
+      }
+
+      // Si es legacy o no hay más alternativas
       video.style.background = '#300';
       showCastStatus('No se pudo cargar el stream. Verificá conexión y servidor.', '#ffb3b3');
     });
