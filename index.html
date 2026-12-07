@@ -55,6 +55,42 @@
         </div>
 
         <aside class="side" aria-label="Accesos rápidos">
+          <section class="chat" id="chat" aria-label="Chat en vivo">
+            <div class="chat-header">
+              <div>
+                <span class="chat-status" aria-hidden="true"></span>
+                <strong>Chat en vivo</strong>
+              </div>
+              <button class="chat-account" id="chat-account" type="button">Registrarse</button>
+            </div>
+
+            <div class="chat-welcome" id="chat-welcome">
+              Navegando como <strong id="chat-nickname">Invitado</strong>
+            </div>
+
+            <div class="chat-messages" id="chat-messages" role="log" aria-live="polite">
+              <div class="chat-empty">Todavía no hay mensajes.</div>
+            </div>
+
+            <form class="chat-form" id="chat-form">
+              <button class="chat-emoji" id="chat-emoji" type="button" aria-label="Elegir emoticón" title="Emoticones">☺</button>
+              <label class="sr-only" for="chat-input">Mensaje</label>
+              <input id="chat-input" maxlength="500" autocomplete="off" placeholder="Escribí un mensaje…" />
+              <button class="chat-send" type="submit">Enviar</button>
+            </form>
+
+            <div class="chat-emoji-menu" id="chat-emoji-menu" hidden>
+              <button type="button" data-emoji="😀">😀</button>
+              <button type="button" data-emoji="😂">😂</button>
+              <button type="button" data-emoji="😍">😍</button>
+              <button type="button" data-emoji="👍">👍</button>
+              <button type="button" data-emoji="👏">👏</button>
+              <button type="button" data-emoji="❤️">❤️</button>
+              <button type="button" data-emoji="🎉">🎉</button>
+              <button type="button" data-emoji="🔥">🔥</button>
+            </div>
+          </section>
+
           <a class="promo" href="archivo.html">
             <div class="promo-title">On‑Demand</div>
             <div class="promo-text">Mirá programas y especiales archivados.</div>

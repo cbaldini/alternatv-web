@@ -4,6 +4,227 @@
     else fn();
   }
 
+  // Chat
+  var chatForm = document.getElementById('chat-form');
+  if (chatForm) {
+    var chatMessages = document.getElementById('chat-messages');
+    var chatInput = document.getElementById('chat-input');
+    var chatAccount = document.getElementById('chat-account');
+    var chatWelcome = document.getElementById('chat-nickname');
+    var emojiButton = document.getElementById('chat-emoji');
+    var emojiMenu = document.getElementById('chat-emoji-menu');
+    var token = localStorage.getItem('alternatv_chat_token') || '';
+    var savedGuest = localStorage.getItem('alternatv_chat_guest') || '';
+    var guest = savedGuest || ('Invitado' + Math.floor(1000 + Math.random() * 9000));
+    var currentUser = null;
+    var apiOrigin = window.location.port === '63342'
+      ? 'http://127.0.0.1:8765'
+      : '';
+
+    if (!savedGuest) localStorage.setItem('alternatv_chat_guest', guest);
+
+    function api(path, options) {
+      options = options || {};
+      options.headers = Object.assign({'Content-Type': 'application/json'}, options.headers || {});
+      if (token) options.headers.Authorization = 'Bearer ' + token;
+      return fetch(apiOrigin + path, options).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (body) {
+          if (!response.ok) throw new Error(body.error || 'Error de conexión');
+          return body;
+        });
+      });
+    }
+
+    function setNickname(name) {
+      chatWelcome.textContent = name;
+    }
+
+    function escapeHtml(value) {
+      var div = document.createElement('div');
+      div.textContent = value;
+      return div.innerHTML;
+    }
+
+    function appendMessage(message) {
+      if (message.id) {
+        var existing = chatMessages.querySelector('[data-message-id="' + String(message.id).replace(/[^0-9]/g, '') + '"]');
+        if (existing) return;
+      }
+      var empty = chatMessages.querySelector('.chat-empty');
+      if (empty) empty.remove();
+      var item = document.createElement('div');
+      item.className = 'chat-message';
+      if (message.id) item.dataset.messageId = String(message.id);
+      var time = '';
+      if (message.created_at) {
+        var date = new Date(message.created_at + 'Z');
+        if (!isNaN(date.getTime())) {
+          time = date.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+        }
+      }
+      item.innerHTML =
+        '<div class="chat-message-head"><strong>' + escapeHtml(message.nickname) + '</strong>' +
+        (time ? '<time>' + escapeHtml(time) + '</time>' : '') + '</div>' +
+        '<div class="chat-message-body">' + escapeHtml(message.body) + '</div>';
+      chatMessages.appendChild(item);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function loadMessages() {
+      api('/api/chat/messages').then(function (body) {
+        chatMessages.innerHTML = '';
+        if (!body.messages.length) {
+          chatMessages.innerHTML = '<div class="chat-empty">Todavía no hay mensajes.</div>';
+          return;
+        }
+        body.messages.forEach(appendMessage);
+      }).catch(function () {});
+    }
+
+    function openAccount() {
+      var mode = currentUser ? 'logout' : 'menu';
+      if (mode === 'logout') {
+        if (confirm('¿Querés cerrar la sesión?')) {
+          token = '';
+          currentUser = null;
+          localStorage.removeItem('alternatv_chat_token');
+          setNickname(guest);
+          chatAccount.textContent = 'Registrarse';
+        }
+        return;
+      }
+
+      var modal = document.createElement('div');
+      modal.className = 'chat-modal';
+      modal.innerHTML =
+        '<div class="chat-modal__backdrop"></div>' +
+        '<div class="chat-modal__dialog" role="dialog" aria-modal="true" aria-label="Cuenta de chat">' +
+          '<button class="chat-modal__close" type="button" aria-label="Cerrar">×</button>' +
+          '<div class="chat-tabs"><button type="button" class="is-active" data-tab="register">Registrarse</button><button type="button" data-tab="login">Iniciar sesión</button></div>' +
+          '<form id="chat-register" class="chat-account-form">' +
+            '<label>Nombre<input name="first_name" autocomplete="given-name" required></label>' +
+            '<label>Apellido<input name="last_name" autocomplete="family-name" required></label>' +
+            '<label>Nombre de usuario (nickname)<input name="nickname" minlength="3" maxlength="24" pattern="[A-Za-z0-9_-]+" autocomplete="username" required></label>' +
+            '<label>Mail<input name="email" type="email" autocomplete="email" required></label>' +
+            '<label>Contraseña<input name="password" type="password" minlength="8" autocomplete="new-password" required></label>' +
+            '<button type="submit">Crear cuenta</button><p class="chat-form-error" role="alert"></p>' +
+          '</form>' +
+          '<form id="chat-login" class="chat-account-form" hidden>' +
+            '<label>Nickname o mail<input name="login" autocomplete="username" required></label>' +
+            '<label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>' +
+            '<button type="submit">Iniciar sesión</button><p class="chat-form-error" role="alert"></p>' +
+          '</form>' +
+        '</div>';
+      document.body.appendChild(modal);
+
+      function closeModal() { modal.remove(); }
+      modal.querySelector('.chat-modal__backdrop').addEventListener('click', closeModal);
+      modal.querySelector('.chat-modal__close').addEventListener('click', closeModal);
+      var tabs = modal.querySelectorAll('[data-tab]');
+      var registerForm = modal.querySelector('#chat-register');
+      var loginForm = modal.querySelector('#chat-login');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (item) { item.classList.remove('is-active'); });
+          tab.classList.add('is-active');
+          registerForm.hidden = tab.dataset.tab !== 'register';
+          loginForm.hidden = tab.dataset.tab !== 'login';
+        });
+      });
+
+      registerForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var form = new FormData(registerForm);
+        var payload = {
+          first_name: form.get('first_name'),
+          last_name: form.get('last_name'),
+          nickname: form.get('nickname'),
+          email: form.get('email'),
+          password: form.get('password')
+        };
+        api('/api/auth/register', {method: 'POST', body: JSON.stringify(payload)})
+          .then(function (body) {
+            token = body.token;
+            currentUser = body.user;
+            localStorage.setItem('alternatv_chat_token', token);
+            setNickname(currentUser.nickname);
+            chatAccount.textContent = 'Salir';
+            closeModal();
+          }).catch(function (error) {
+            registerForm.querySelector('.chat-form-error').textContent = error.message;
+          });
+      });
+
+      loginForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var form = new FormData(loginForm);
+        api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({login: form.get('login'), password: form.get('password')})
+        }).then(function (body) {
+          token = body.token;
+          currentUser = body.user;
+          localStorage.setItem('alternatv_chat_token', token);
+          setNickname(currentUser.nickname);
+          chatAccount.textContent = 'Salir';
+          closeModal();
+        }).catch(function (error) {
+          loginForm.querySelector('.chat-form-error').textContent = error.message;
+        });
+      });
+    }
+
+    chatAccount.addEventListener('click', openAccount);
+
+    emojiButton.addEventListener('click', function () {
+      emojiMenu.hidden = !emojiMenu.hidden;
+    });
+    emojiMenu.addEventListener('click', function (event) {
+      var emoji = event.target.dataset && event.target.dataset.emoji;
+      if (!emoji) return;
+      chatInput.value += emoji;
+      chatInput.focus();
+      emojiMenu.hidden = true;
+    });
+
+    chatForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var body = chatInput.value.trim();
+      if (!body) return;
+      api('/api/chat/messages', {
+        method: 'POST',
+        body: JSON.stringify({body: body, nickname: guest})
+      }).then(function (result) {
+        appendMessage(result.message);
+        chatInput.value = '';
+      }).catch(function (error) {
+        alert(error.message);
+      });
+    });
+
+    if (token) {
+      api('/api/auth/me').then(function (body) {
+        currentUser = body.user;
+        setNickname(currentUser.nickname);
+        chatAccount.textContent = 'Salir';
+      }).catch(function () {
+        token = '';
+        localStorage.removeItem('alternatv_chat_token');
+        setNickname(guest);
+      });
+    } else {
+      setNickname(guest);
+    }
+
+    loadMessages();
+    if (typeof EventSource !== 'undefined') {
+      var stream = new EventSource(apiOrigin + '/api/chat/stream');
+      stream.onmessage = function (event) {
+        try { appendMessage(JSON.parse(event.data)); } catch (_) {}
+      };
+    }
+  }
+
   function ensureOverlay() {
     var overlay = document.querySelector('.nav-overlay');
     if (overlay) return overlay;
