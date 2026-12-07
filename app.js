@@ -27,11 +27,22 @@
       options = options || {};
       options.headers = Object.assign({'Content-Type': 'application/json'}, options.headers || {});
       if (token) options.headers.Authorization = 'Bearer ' + token;
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timeout = null;
+      if (controller) {
+        options.signal = controller.signal;
+        timeout = window.setTimeout(function () { controller.abort(); }, 8000);
+      }
       return fetch(apiOrigin + path, options).then(function (response) {
         return response.json().catch(function () { return {}; }).then(function (body) {
           if (!response.ok) throw new Error(body.error || 'Error de conexión');
           return body;
         });
+      }).catch(function (error) {
+        if (error && error.name === 'AbortError') throw new Error('El chat tardó demasiado en responder');
+        throw error;
+      }).finally(function () {
+        if (timeout) window.clearTimeout(timeout);
       });
     }
 
@@ -78,7 +89,10 @@
           return;
         }
         body.messages.forEach(appendMessage);
-      }).catch(function () {});
+      }).catch(function (error) {
+        chatMessages.innerHTML =
+          '<div class="chat-empty">' + escapeHtml(error.message || 'Chat no disponible') + '</div>';
+      });
     }
 
     function openAccount() {

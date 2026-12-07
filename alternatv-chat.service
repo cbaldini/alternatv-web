@@ -1,0 +1,18 @@
+[Unit]
+Description=AlternaTV chat server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/html/alternatv-web
+ExecStart=/usr/bin/python3 /var/www/html/alternatv-web/server.py
+Restart=always
+RestartSec=3
+Environment=ALTERNATV_HOST=127.0.0.1
+Environment=ALTERNATV_PORT=8765
+EnvironmentFile=-/var/www/html/alternatv-web/data/chat.env
+User=www-data
+Group=www-data
+
+[Install]
+WantedBy=multi-user.target
